@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GitHub Bridge</title>
+<style>
+  :root {
+    --gb-surface: rgba(255, 255, 255, 0.035);
+    --gb-surface-hover: rgba(255, 255, 255, 0.06);
+    --gb-border: rgba(255, 255, 255, 0.09);
+    --gb-border-strong: rgba(255, 255, 255, 0.16);
+    --gb-muted: #8b949e;
+    --gb-faint: #6e7681;
+
+    --gb-blue-bg: #263850;
+    --gb-blue-hover: #314969;
+    --gb-blue-fg: #8ab4f8;
+
+    --gb-green-bg: #213728;
+    --gb-green-hover: #2c4a36;
+    --gb-green-fg: #7ee787;
+
+    --gb-amber-bg: #3e321b;
+    --gb-amber-border: rgba(227, 179, 65, 0.3);
+    --gb-amber-fg: #e3b341;
+
+    --gb-red-bg: rgba(248, 81, 73, 0.14);
+    --gb-red-hover: rgba(248, 81, 73, 0.24);
+    --gb-red-fg: #f85149;
+
+    --gb-pill-bg: rgba(255, 255, 255, 0.075);
+    --gb-pill-hover: rgba(255, 255, 255, 0.13);
+    --gb-pill-fg: var(--openidea-fg, #dfe1e5);
+
+    --gb-dot-synced: #3fb950;
+    --gb-dot-ahead: #58a6ff;
+    --gb-dot-behind: #e3b341;
+    --gb-dot-idle: #6e7681;
+  }
+
+  html[data-theme="light"] {
+    --gb-surface: rgba(0, 0, 0, 0.024);
+    --gb-surface-hover: rgba(0, 0, 0, 0.045);
+    --gb-border: rgba(0, 0, 0, 0.085);
+    --gb-border-strong: rgba(0, 0, 0, 0.15);
+    --gb-muted: #656d76;
+    --gb-faint: #8c959f;
+
+    --gb-blue-bg: #e8f0fe;
+    --gb-blue-hover: #d2e3fc;
+    --gb-blue-fg: #1967d2;
+
+    --gb-green-bg: #e6f4ea;
+    --gb-green-hover: #ceead6;
+    --gb-green-fg: #137333;
+
+    --gb-amber-bg: #fef7e0;
+    --gb-amber-border: rgba(176, 96, 0, 0.22);
+    --gb-amber-fg: #9a5700;
+
+    --gb-red-bg: #fce8e6;
+    --gb-red-hover: #fad2cf;
+    --gb-red-fg: #c5221f;
+
+    --gb-pill-bg: #eaeef2;
+    --gb-pill-hover: #dce2e8;
+    --gb-pill-fg: #24292f;
+
+    --gb-dot-synced: #1e8e3e;
+    --gb-dot-ahead: #1a73e8;
+    --gb-dot-behind: #d97706;
+    --gb-dot-idle: #9aa0a6;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    color: var(--openidea-fg, #dfe1e5);
+    font-family: var(--openidea-font-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif);
+    font-size: var(--openidea-font-size, 13px);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  /* Top bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--gb-border);
+    flex-shrink: 0;
+  }
+  .topbar-repo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 3px 5px;
+    margin-left: -5px;
+    transition: background-color 0.1s ease;
+  }
+  .topbar-repo:hover { background: var(--gb-surface-hover); }
+  .topbar-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gb-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--gb-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.1s ease, color 0.1s ease;
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--openidea-bg-toolbar-hover, var(--gb-surface-hover));
+    color: var(--openidea-fg);
+  }
+  .icon-btn:disabled { opacity: 0.4; cursor: default; }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .spin svg { animation: gb-spin 0.9s linear infinite; }
+  @keyframes gb-spin { to { transform: rotate(360deg); } }
+
+  /* Scrollable main area */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .main::-webkit-scrollbar { width: 8px; }
+  .main::-webkit-scrollbar-thumb {
+    background: rgba(128,128,128,0.24);
+    border-radius: 4px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  /* Alert bars */
+  .banner {
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .banner.error {
+    background: var(--gb-red-bg);
+    color: var(--gb-red-fg);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .banner.conflict {
+    background: var(--gb-amber-bg);
+    border: 1px solid var(--gb-amber-border);
+    color: var(--gb-amber-fg);
+  }
+  .banner-title { font-weight: 600; margin-bottom: 3px; }
+  .banner-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .dismiss-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .dismiss-btn:hover { opacity: 1; }
+
+  /* Primary hero card */
+  .card {
+    background: var(--gb-surface);
+    border: 1px solid var(--gb-border);
+    border-radius: 9px;
+    padding: 12px;
+  }
+  .branch-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .branch-name-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .branch-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--openidea-fg-strong, var(--openidea-fg));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--gb-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gb-dot-idle);
+    flex-shrink: 0;
+  }
+  .dot.synced { background: var(--gb-dot-synced); }
+  .dot.ahead { background: var(--gb-dot-ahead); }
+  .dot.behind, .dot.diverged { background: var(--gb-dot-behind); }
+
+  .mapping-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--gb-muted);
+  }
+  .mapping-path {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .link-btn {
+    border: none;
+    background: transparent;
+    color: var(--gb-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .link-btn:hover {
+    color: var(--openidea-fg);
+    background: var(--gb-surface-hover);
+  }
+
+  .dirty-note {
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--gb-amber-fg);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .primary-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .cta-btn {
+    flex: 1;
+    height: 31px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: none;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background-color 0.1s ease, opacity 0.1s ease;
+  }
+  .cta-btn:disabled { opacity: 0.45; cursor: default; }
+  .cta-btn.primary {
+    background: var(--openidea-bg-button-primary, var(--openidea-accent, #3574f0));
+    color: var(--openidea-fg-button-primary, var(--openidea-fg-on-accent, #fff));
+  }
+  .cta-btn.primary:hover:not(:disabled) {
+    background: var(--openidea-bg-button-primary-hover, #2d65d6);
+  }
+  .cta-btn.receive {
+    background: var(--gb-green-bg);
+    color: var(--gb-green-fg);
+  }
+  .cta-btn.receive:hover:not(:disabled) {
+    background: var(--gb-green-hover);
+  }
+  .cta-btn.cancel {
+    flex: 0 0 auto;
+    background: var(--gb-red-bg);
+    color: var(--gb-red-fg);
+  }
+  .cta-btn.cancel:hover:not(:disabled) {
+    background: var(--gb-red-hover);
+  }
+  .cta-btn svg { width: 14px; height: 14px; }
+
+  .quick-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--gb-border);
+  }
+
+  /* Section header */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    margin-bottom: 6px;
+  }
+  .section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gb-muted);
+    letter-spacing: 0.01em;
+  }
+  .count-chip {
+    min-width: 18px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gb-blue-bg);
+    color: var(--gb-blue-fg);
+  }
+  .count-chip.zero {
+    background: var(--gb-pill-bg);
+    color: var(--gb-muted);
+    font-weight: 500;
+  }
+
+  /* Cloud inbox items */
+  .inbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .branch-card {
+    background: var(--gb-surface);
+    border: 1px solid var(--gb-border);
+    border-radius: 8px;
+    padding: 10px 11px;
+    transition: border-color 0.1s ease, background-color 0.1s ease;
+  }
+  .branch-card:hover { border-color: var(--gb-border-strong); }
+  .bc-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bc-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--openidea-fg-strong, var(--openidea-fg));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .bc-badge {
+    font-size: 10.5px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bc-badge.new { background: var(--gb-green-bg); color: var(--gb-green-fg); }
+  .bc-badge.behind { background: var(--gb-blue-bg); color: var(--gb-blue-fg); }
+  .bc-badge.diverged { background: var(--gb-amber-bg); color: var(--gb-amber-fg); }
+  .bc-time {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--gb-faint);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .bc-subject {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--gb-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bc-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 9px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    height: 22px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    background: var(--gb-pill-bg);
+    color: var(--gb-pill-fg);
+    transition: background-color 0.08s ease, color 0.08s ease;
+  }
+  .pill:hover:not(:disabled) { background: var(--gb-pill-hover); }
+  .pill:disabled { opacity: 0.45; cursor: default; }
+  .pill.primary { background: var(--gb-blue-bg); color: var(--gb-blue-fg); }
+  .pill.primary:hover:not(:disabled) { background: var(--gb-blue-hover); }
+  .pill.green { background: var(--gb-green-bg); color: var(--gb-green-fg); }
+  .pill.green:hover:not(:disabled) { background: var(--gb-green-hover); }
+  .pill.ghost-danger {
+    margin-left: auto;
+    background: transparent;
+    color: var(--gb-faint);
+    font-weight: 400;
+  }
+  .pill.ghost-danger:hover:not(:disabled) {
+    background: var(--gb-red-bg);
+    color: var(--gb-red-fg);
+  }
+
+  /* Empty state */
+  .empty-state {
+    padding: 22px 14px;
+    text-align: center;
+    color: var(--gb-muted);
+    font-size: 12px;
+    border-radius: 8px;
+    border: 1px dashed var(--gb-border);
+  }
+  .empty-state svg {
+    width: 22px;
+    height: 22px;
+    color: var(--gb-faint);
+    margin-bottom: 6px;
+  }
+  .empty-sub {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--gb-faint);
+  }
+
+  /* Collapsible secondary branches */
+  .other-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    padding: 4px 2px;
+    border: none;
+    background: transparent;
+    color: var(--gb-faint);
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .other-toggle:hover { color: var(--gb-muted); }
+  .other-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+  }
+  .other-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .other-row:hover { background: var(--gb-surface-hover); }
+  .other-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;
+  }
+  .other-meta {
+    font-size: 11px;
+    color: var(--gb-faint);
+    white-space: nowrap;
+  }
+  .other-ops {
+    display: none;
+    gap: 4px;
+  }
+  .other-row:hover .other-ops { display: inline-flex; }
+
+  /* Onboarding card */
+  .setup-card {
+    background: var(--gb-surface);
+    border: 1px solid var(--gb-border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .setup-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--openidea-fg-strong, var(--openidea-fg));
+    margin: 0 0 6px;
+  }
+  .setup-desc {
+    font-size: 12px;
+    color: var(--gb-muted);
+    margin: 0 0 14px;
+    line-height: 1.55;
+  }
+  .field { margin-bottom: 10px; }
+  .field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .field label {
+    font-size: 11.5px;
+    color: var(--gb-muted);
+  }
+  .field input[type="text"], .field input[type="password"], .field select {
+    width: 100%;
+    height: 29px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--gb-border-strong);
+    background: var(--openidea-bg-field, var(--openidea-bg-input, rgba(0,0,0,0.16)));
+    color: var(--openidea-fg);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--openidea-focus-ring, var(--openidea-accent, #3574f0));
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--openidea-fg);
+    margin: 6px 0;
+    cursor: pointer;
+  }
+  .more-toggle {
+    border: none;
+    background: transparent;
+    color: var(--gb-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    padding: 2px 0;
+    cursor: pointer;
+    margin-bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .more-toggle:hover { color: var(--openidea-fg); }
+  .form-error {
+    color: var(--gb-red-fg);
+    font-size: 12px;
+    margin: 6px 0;
+    min-height: 16px;
+  }
+
+  /* Footer status line */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 26px;
+    padding: 0 10px;
+    border-top: 1px solid var(--gb-border);
+    font-size: 11px;
+    color: var(--gb-faint);
+    flex-shrink: 0;
+  }
+  .footer-msg {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: min(440px, 100%);
+    max-height: 92%;
+    overflow-y: auto;
+    background: var(--openidea-bg-elevated, var(--openidea-bg, #2b2d30));
+    border: 1px solid var(--gb-border-strong);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  }
+  .modal h3 {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--openidea-fg-strong, var(--openidea-fg));
+  }
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--gb-border-strong);
+    background: transparent;
+    color: var(--openidea-fg);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--gb-surface-hover); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.primary {
+    border-color: transparent;
+    background: var(--openidea-bg-button-primary, var(--openidea-accent, #3574f0));
+    color: var(--openidea-fg-button-primary, var(--openidea-fg-on-accent, #fff));
+  }
+  .btn.primary:hover:not(:disabled) { background: var(--openidea-bg-button-primary-hover, #2d65d6); }
+  .btn.danger-text {
+    border-color: transparent;
+    color: var(--gb-red-fg);
+    margin-right: auto;
+    padding: 0 6px;
+  }
+  .btn.danger-text:hover { background: var(--gb-red-bg); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div id="topbarRepo" class="topbar-repo" title="Copy GitHub repo & branch">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--gb-muted);flex-shrink:0;">
+        <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8C1.5 10.87 3.36 13.3 5.94 14.16C6.27 14.22 6.39 14.02 6.39 13.85C6.39 13.69 6.38 13.18 6.38 12.63C4.57 13.02 4.19 11.86 4.19 11.86C3.9 11.11 3.47 10.91 3.47 10.91C2.88 10.51 3.52 10.52 3.52 10.52C4.17 10.57 4.51 11.19 4.51 11.19C5.09 12.19 6.03 11.9 6.4 11.73C6.46 11.31 6.63 11.03 6.81 10.87C5.37 10.7 3.85 10.14 3.85 7.66C3.85 6.95 4.11 6.37 4.52 5.91C4.45 5.75 4.23 5.08 4.59 4.19C4.59 4.19 5.14 4.01 6.38 4.86C6.9 4.71 7.45 4.64 8.01 4.64C8.56 4.64 9.11 4.71 9.63 4.86C10.87 4.01 11.42 4.19 11.42 4.19C11.78 5.08 11.55 5.75 11.49 5.91C11.9 6.37 12.16 6.95 12.16 7.66C12.16 10.15 10.63 10.7 9.19 10.86C9.42 11.06 9.63 11.45 9.63 12.06C9.63 12.92 9.62 13.62 9.62 13.85C9.62 14.02 9.74 14.23 10.07 14.16C12.64 13.3 14.5 10.87 14.5 8C14.5 4.41 11.59 1.5 8 1.5Z"/>
+      </svg>
+      <span id="topbarTitle" class="topbar-title">GitHub Bridge</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnRefresh" class="icon-btn" title="Check cloud updates">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M12.8 8A4.8 4.8 0 1 1 11.4 4.6M12.8 2.8V5.4H10.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnOpenWeb" class="icon-btn" title="Open on GitHub">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M9.5 3H13V6.5M13 3L7.5 8.5M11.5 9.5V12.5H3.5V4.5H6.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnLog" class="icon-btn" title="View output log">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M3 4.2H13M3 8H10.5M3 11.8H8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btnSettings" class="icon-btn" title="GitHub Bridge settings">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 2.2V3.6M8 12.4V13.8M2.2 8H3.6M12.4 8H13.8M3.9 3.9L4.9 4.9M11.1 11.1L12.1 12.1M12.1 3.9L11.1 4.9M4.9 11.1L3.9 12.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="main" class="main">
+    <div class="empty-state">Loading repository status…</div>
+  </div>
+
+  <div id="footer" class="footer">
+    <span id="footerMsg" class="footer-msg">Origin stays untouched · Private GitHub bridge</span>
+    <button id="footerLogBtn" class="link-btn" style="font-size:11px;">Log</button>
+  </div>
+</div>
+
+<div id="modalBackdrop" class="modal-backdrop">
+  <div id="modalBox" class="modal" role="dialog" aria-modal="true"></div>
+</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      loading: "Loading repository status…",
+      footerDefault: "Origin stays untouched · Private GitHub bridge",
+      log: "Log",
+      tipCopyRepo: "Copy GitHub repo & branch",
+      tipRefresh: "Check cloud updates",
+      tipOpenWeb: "Open bridge repository on GitHub",
+      tipLog: "View operation log",
+      tipSettings: "GitHub Bridge settings",
+      notGitTitle: "Current project is not a Git repository",
+      notGitSub: "Open any Git project (GitLab, Gitee, Bitbucket, self-hosted) to bridge branches to GitHub.",
+      dismiss: "Dismiss",
+      conflictTitle: (op) => `Pull conflict (${op})`,
+      conflictDesc: "Resolve conflicts in OpenIDEA's native Git conflict tool, then click Continue below.",
+      btnContinue: "Continue",
+      btnAbort: "Abort & Roll Back",
+      sameRepoTitle: "Origin is already this GitHub repository",
+      sameRepoDesc: (full) => `Your primary origin already points to ${full}. No bridge is needed — or set a repo prefix / mapping override to push into a separate mirror repo.`,
+      detached: "Detached HEAD",
+      autoCreateTag: " (auto-create private on first push)",
+      unmapped: "No mapping resolved",
+      editMapping: "Mapping",
+      dirtyDetail: (tr, un) => {
+        const items = [];
+        if (tr > 0) items.push(`${tr} modified`);
+        if (un > 0) items.push(`${un} untracked`);
+        return `${items.join(", ")} — only committed changes are sent.`;
+      },
+      sendToCloud: "Send to Cloud",
+      sendAhead: (n) => `Send to Cloud (↑${n})`,
+      upToDateBtn: "Up to Date",
+      overwriteCloudBtn: "Overwrite Cloud",
+      pullUpdates: (n) => `Pull (${n})`,
+      copyForAgent: "Copy for Agent",
+      openBranchWeb: "GitHub ↗",
+      cloudInbox: "Cloud Updates",
+      checkUpdates: "Refresh",
+      inboxEmpty: "No new cloud changes",
+      inboxEmptySub: "Commits pushed by Cloud Agents on GitHub will appear here.",
+      otherBranches: (n) => `Other Cloud Branches (${n})`,
+      synced: "Synced",
+      localAhead: (n) => `Local ahead ↑${n}`,
+      diff: "Diff",
+      clean: "Clean",
+      stNoBranch: "Not on a branch",
+      stFirstSync: "Ready for first sync",
+      stNotSynced: "Not sent yet",
+      stSynced: "In sync",
+      stAhead: (n) => `Ready to send ↑${n}`,
+      stBehind: (n) => `Cloud updates ↓${n}`,
+      badgeNew: (n) => n > 0 ? `New · ${n} commit(s)` : "New branch",
+      badgeDiverged: (b, a) => `Cloud ↓${b} · Local ↑${a}`,
+      badgeBehind: (b) => `Updates ↓${b}`,
+      pullIntoCurrent: "Pull Linearly",
+      viewChanges: "Diff",
+      checkoutNew: "Checkout Branch",
+      setupTitle: "Connect Private GitHub Bridge",
+      setupDesc: "The token is for GitHub API calls only. Git uses your existing HTTPS login or SSH key. Confirm the private destination on first send.",
+      tokenLabel: "GitHub Personal Access Token",
+      genToken: "Generate Token ↗",
+      tokenPh: "ghp_... or github_pat_...",
+      moreOptions: "More options (Org, Repo Prefix, SSH)",
+      ownerLabel: "Target Account or Organization (optional)",
+      ownerPh: "Defaults to your authenticated GitHub login",
+      prefixLabel: "Repository Name Prefix (optional)",
+      prefixPh: "e.g. bridge-",
+      protoLabel: "Git Transport Protocol",
+      protoHttps: "HTTPS (existing GitHub login)",
+      protoSsh: "SSH (local GitHub SSH key)",
+      autoCreateLabel: "Auto-create private repository on first push",
+      saveConnect: "Save & Connect",
+      connecting: "Verifying & connecting…",
+      errNeedToken: "Please paste your GitHub Token first",
+      settingsTitle: "GitHub Bridge Settings",
+      tokenSavedHint: " (saved — leave blank to keep)",
+      tokenSavedPh: "Leave blank to keep existing token",
+      autoCheckLabel: "Check for cloud updates when panel opens",
+      clearCreds: "Disconnect",
+      testConn: "Test Connection",
+      cancel: "Cancel",
+      save: "Save",
+      saving: "Saving…",
+      mappingTitle: "Project Bridge Mapping",
+      mappingDesc: (svc) => `Applies only to this project (${svc}) without affecting global auto-mapping.`,
+      mapOwner: "GitHub Account / Org *",
+      mapRepo: "GitHub Repository Name *",
+      restoreDefault: "Reset to Auto",
+      errMapRequired: "Both owner and repository name are required",
+      busyContinue: "Completing conflict resolution…",
+      busySync: "Sending to cloud…",
+      busyPull: "Pulling updates…",
+      busyCheck: "Checking cloud…",
+      busyCheckout: "Checking out branch…",
+      busyTest: "Testing connection…",
+      busyResetMap: "Restoring automatic mapping…",
+      busySaveMap: "Updating mapping…",
+      copyLabel: "repo & branch",
+      saveFailed: "Failed to save settings",
+    },
+    zh: {
+      loading: "正在读取仓库状态…",
+      footerDefault: "原 origin 保持不变 · GitHub 仅作私有中转",
+      log: "日志",
+      tipCopyRepo: "复制 GitHub 仓库与分支名",
+      tipRefresh: "检查云端新改动",
+      tipOpenWeb: "在浏览器打开 GitHub 私有库",
+      tipLog: "查看操作日志",
+      tipSettings: "GitHub Bridge 设置",
+      notGitTitle: "当前工程不是 Git 仓库",
+      notGitSub: "打开任意 Git 工程（GitLab / Gitee / Bitbucket / 自建 Git）后即可一键中转到 GitHub。",
+      dismiss: "关闭",
+      conflictTitle: (op) => `拉取时遇到冲突（${op}）`,
+      conflictDesc: "请直接在 OpenIDEA 原生 Git 冲突面板中解决，完成后点下方「继续完成」。",
+      btnContinue: "继续完成",
+      btnAbort: "放弃回滚",
+      sameRepoTitle: "当前 origin 已经是该 GitHub 仓库",
+      sameRepoDesc: (full) => `当前工程的 origin 已指向 ${full}，无需中转；如需独立镜像，请设置仓库前缀或修改当前项目映射。`,
+      detached: "游离 HEAD",
+      autoCreateTag: "（首次推送自动建私有库）",
+      unmapped: "未识别映射",
+      editMapping: "改映射",
+      dirtyDetail: (tr, un) => {
+        const items = [];
+        if (tr > 0) items.push(`${tr} 个已修改`);
+        if (un > 0) items.push(`${un} 个未跟踪`);
+        return `${items.join("、")} — 发送时仅同步已 Commit 的代码`;
+      },
+      sendToCloud: "发给云端",
+      sendAhead: (n) => `发给云端 (↑${n})`,
+      upToDateBtn: "已是最新",
+      overwriteCloudBtn: "覆盖云端",
+      pullUpdates: (n) => `收回更新 (${n})`,
+      copyForAgent: "复制给 Agent",
+      openBranchWeb: "GitHub ↗",
+      cloudInbox: "云端新改动",
+      checkUpdates: "检查更新",
+      inboxEmpty: "暂无云端新改动",
+      inboxEmptySub: "Cloud Agent 在 GitHub 推送改动后会出现在这里",
+      otherBranches: (n) => `其他云端分支 (${n})`,
+      synced: "已同步",
+      localAhead: (n) => `本地领先 ↑${n}`,
+      diff: "对比",
+      clean: "清理",
+      stNoBranch: "未在分支上",
+      stFirstSync: "待首次同步",
+      stNotSynced: "未同步到云端",
+      stSynced: "与云端一致",
+      stAhead: (n) => `待同步 ↑${n}`,
+      stBehind: (n) => `云端更新 ↓${n}`,
+      badgeNew: (n) => n > 0 ? `新分支 · ${n} 提交` : "新分支",
+      badgeDiverged: (b, a) => `更新 ↓${b} · 本地 ↑${a}`,
+      badgeBehind: (b) => `更新 ↓${b}`,
+      pullIntoCurrent: "线性收回",
+      viewChanges: "看改动",
+      checkoutNew: "切为新分支",
+      setupTitle: "连接 GitHub 私有中转库",
+      setupDesc: "Token 仅用于 GitHub API。收发代码沿用本机 Git 的 HTTPS 登录或 SSH 密钥，首次发送时确认目标私有库。",
+      tokenLabel: "GitHub Personal Access Token",
+      genToken: "去生成 Token ↗",
+      tokenPh: "ghp_... 或 github_pat_...",
+      moreOptions: "更多选项（组织名、仓库前缀、SSH）",
+      ownerLabel: "目标账号或组织（留空自动识别）",
+      ownerPh: "默认使用 Token 所属个人账号",
+      prefixLabel: "仓库名前缀（可选）",
+      prefixPh: "例如：bridge-",
+      protoLabel: "Git 传输协议",
+      protoHttps: "HTTPS（沿用本机 GitHub 登录）",
+      protoSsh: "SSH（使用本机 GitHub SSH 密钥）",
+      autoCreateLabel: "首次发送自动创建私有仓库（Private）",
+      saveConnect: "保存并连接",
+      connecting: "正在验证并连接…",
+      errNeedToken: "请先粘贴 GitHub Token",
+      settingsTitle: "GitHub 中转设置",
+      tokenSavedHint: "（已保存，留空保持不变）",
+      tokenSavedPh: "留空不修改已有 Token",
+      autoCheckLabel: "打开面板时自动检查云端新改动",
+      clearCreds: "断开连接",
+      testConn: "测试连接",
+      cancel: "取消",
+      save: "保存",
+      saving: "保存中…",
+      mappingTitle: "修改当前项目映射",
+      mappingDesc: (svc) => `仅影响当前工程（${svc}），不影响其他项目的自动映射规则。`,
+      mapOwner: "GitHub 账号 / 组织 *",
+      mapRepo: "GitHub 仓库名 *",
+      restoreDefault: "恢复默认",
+      errMapRequired: "账号和仓库名都不能为空",
+      busyContinue: "正在完成冲突收尾…",
+      busySync: "正在发给云端…",
+      busyPull: "正在线性收回改动…",
+      busyCheck: "正在检查云端…",
+      busyCheckout: "正在切出新分支…",
+      busyTest: "正在测试连接…",
+      busyResetMap: "正在恢复默认映射…",
+      busySaveMap: "正在更新映射…",
+      copyLabel: "仓库与分支",
+      saveFailed: "保存失败",
+    },
+  };
+
+  const state = {
+    lang: "en",
+    data: null,
+    busy: false,
+    busyLabel: "",
+    showOthers: false,
+    showSetupMore: false,
+    dismissedError: null,
+  };
+
+  const mainEl = document.getElementById("main");
+  const topbarRepo = document.getElementById("topbarRepo");
+  const topbarTitle = document.getElementById("topbarTitle");
+  const btnRefresh = document.getElementById("btnRefresh");
+  const btnOpenWeb = document.getElementById("btnOpenWeb");
+  const btnLog = document.getElementById("btnLog");
+  const btnSettings = document.getElementById("btnSettings");
+  const footerMsg = document.getElementById("footerMsg");
+  const footerLogBtn = document.getElementById("footerLogBtn");
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalBox = document.getElementById("modalBox");
+
+  function t() {
+    return I18N[state.lang] || I18N.en;
+  }
+
+  function applyStaticChrome() {
+    const dict = t();
+    topbarRepo.title = dict.tipCopyRepo;
+    btnRefresh.title = dict.tipRefresh;
+    btnOpenWeb.title = dict.tipOpenWeb;
+    btnLog.title = dict.tipLog;
+    btnSettings.title = dict.tipSettings;
+    footerLogBtn.textContent = dict.log;
+  }
+
+  function post(payload) {
+    window.openidea.postMessage(JSON.stringify(payload));
+  }
+
+  function runBusy(label, payload) {
+    if (state.busy) return;
+    state.busy = true;
+    state.busyLabel = label;
+    state.dismissedError = null;
+    render();
+    post(payload);
+  }
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function openModal(html) {
+    modalBox.innerHTML = html;
+    modalBackdrop.classList.add("open");
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove("open");
+    modalBox.innerHTML = "";
+  }
+
+  modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalBackdrop.classList.contains("open")) closeModal();
+  });
+
+  function render() {
+    const d = state.data;
+    if (d && d.lang) state.lang = d.lang;
+    applyStaticChrome();
+    const dict = t();
+
+    btnRefresh.disabled = state.busy || !d || !d.configured || !d.isGitRepo || !!d.originSameAsTarget;
+    btnRefresh.classList.toggle("spin", state.busy);
+    btnSettings.disabled = state.busy;
+    btnOpenWeb.disabled = !d || !d.mapping;
+
+    if (!d) {
+      mainEl.innerHTML = `<div class="empty-state">${esc(dict.loading)}</div>`;
+      return;
+    }
+
+    topbarTitle.textContent = d.mapping
+      ? `${d.mapping.owner}/${d.mapping.repoName}`
+      : (d.configured ? `@${d.globalConfig.githubLogin}` : "GitHub Bridge");
+
+    footerMsg.textContent = state.busy
+      ? state.busyLabel
+      : (d.lastMessage || dict.footerDefault);
+
+    if (!d.configured) {
+      renderOnboarding(d);
+      return;
+    }
+
+    if (!d.isGitRepo) {
+      mainEl.innerHTML = `
+        <div class="empty-state">
+          <div>${esc(dict.notGitTitle)}</div>
+          <div class="empty-sub">${esc(dict.notGitSub)}</div>
+        </div>`;
+      return;
+    }
+
+    const parts = [];
+
+    if (d.error && d.error !== state.dismissedError) {
+      parts.push(`
+        <div class="banner error">
+          <div style="min-width:0;word-break:break-word;">${esc(d.error)}</div>
+          <button id="btnDismissErr" class="dismiss-btn" title="${esc(dict.dismiss)}">×</button>
+        </div>`);
+    }
+
+    if (d.originSameAsTarget && d.mapping) {
+      parts.push(`
+        <div class="banner conflict">
+          <div class="banner-title">${esc(dict.sameRepoTitle)}</div>
+          <div>${esc(dict.sameRepoDesc(`${d.mapping.owner}/${d.mapping.repoName}`))}</div>
+          <div class="banner-actions">
+            <button id="btnSameRepoEdit" class="pill primary">${esc(dict.editMapping)}</button>
+          </div>
+        </div>`);
+    }
+
+    if (d.conflictOp) {
+      parts.push(`
+        <div class="banner conflict">
+          <div class="banner-title">${esc(dict.conflictTitle(d.conflictOp))}</div>
+          <div>${esc(dict.conflictDesc)}</div>
+          <div class="banner-actions">
+            <button id="btnContinueConflict" class="pill primary" ${state.busy ? "disabled" : ""}>${esc(dict.btnContinue)}</button>
+            <button id="btnAbortConflict" class="pill" ${state.busy ? "disabled" : ""}>${esc(dict.btnAbort)}</button>
+          </div>
+        </div>`);
+    }
+
+    const curBranch = d.currentBranch;
+    const curInfo = curBranch ? (d.branches || []).find(b => b.name === curBranch) : null;
+    const statusView = resolveCurrentStatus(d, curBranch, curInfo);
+    const hasCurCloudUpdate = !!(curInfo && curInfo.behind > 0);
+    const curSynced = !!(curInfo && curInfo.status === "synced");
+    const curOnlyBehind = !!(curInfo && curInfo.status === "behind");
+    const syncDisabled = state.busy || !curBranch || !!d.conflictOp || !!d.originSameAsTarget || curSynced;
+    const syncLabel = state.busy
+      ? (state.busyLabel.length > 36 ? state.busyLabel.slice(0, 35) + "…" : state.busyLabel)
+      : curSynced
+        ? dict.upToDateBtn
+        : curOnlyBehind
+          ? dict.overwriteCloudBtn
+          : (curInfo && curInfo.ahead > 0 ? dict.sendAhead(curInfo.ahead) : dict.sendToCloud);
+    const syncIcon = curSynced && !state.busy
+      ? `<svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      : `<svg viewBox="0 0 16 16" fill="none"><path d="M8 11.5V3.5M8 3.5L4.8 6.7M8 3.5L11.2 6.7M3 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const mapText = d.mapping
+      ? `${d.mapping.serviceName}  →  ${d.mapping.owner}/${d.mapping.repoName}${d.repoNotInitialized && d.globalConfig.autoCreatePrivate ? dict.autoCreateTag : ""}`
+      : dict.unmapped;
+
+    parts.push(`
+      <div class="card">
+        <div class="branch-header">
+          <div class="branch-name-wrap" title="${esc(curBranch || dict.detached)}">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="color:var(--gb-blue-fg);flex-shrink:0;">
+              <path d="M3 2.5V13.5M3 4.5H8.2C9.7 4.5 10.5 5.4 10.5 6.7C10.5 8 9.7 8.9 8.2 8.9H6.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="3" cy="3.2" r="1.3" fill="currentColor"/>
+              <circle cx="3" cy="12.8" r="1.3" fill="currentColor"/>
+              <circle cx="12.2" cy="8.9" r="1.3" fill="currentColor"/>
+            </svg>
+            <span class="branch-name">${esc(curBranch || dict.detached)}</span>
+          </div>
+          <span class="status-inline">
+            <span class="dot ${statusView.dot}"></span>
+            <span>${esc(statusView.text)}</span>
+          </span>
+        </div>
+
+        <div class="mapping-line">
+          <span class="mapping-path" title="${esc(mapText)}">${esc(mapText)}</span>
+          <button id="btnEditMapping" class="link-btn" ${state.busy ? "disabled" : ""}>${esc(dict.editMapping)}</button>
+        </div>
+
+        ${d.dirty ? `<div class="dirty-note">● ${esc(dict.dirtyDetail(d.trackedDirtyCount || 0, d.untrackedCount || 0))}</div>` : ""}
+
+        <div class="primary-actions">
+          <button id="btnSync" class="cta-btn primary" ${syncDisabled ? "disabled" : ""}>
+            ${syncIcon}
+            ${esc(syncLabel)}
+          </button>
+          ${state.busy ? `<button id="btnCancelJob" class="cta-btn cancel">${esc(dict.cancel)}</button>` : ""}
+          ${hasCurCloudUpdate && !d.originSameAsTarget && !state.busy ? `
+            <button id="btnPullCurrent" class="cta-btn receive" ${!!d.conflictOp ? "disabled" : ""}>
+              <svg viewBox="0 0 16 16" fill="none"><path d="M8 3.5V11.5M8 11.5L4.8 8.3M8 11.5L11.2 8.3M3 13H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              ${esc(dict.pullUpdates(curInfo.behind))}
+            </button>` : ""}
+        </div>
+
+        ${curInfo && d.mapping && !d.originSameAsTarget ? `
+          <div class="quick-bar">
+            <button id="btnCopyAgent" class="pill">${esc(dict.copyForAgent)}</button>
+            <button id="btnOpenCurBranch" class="pill">${esc(dict.openBranchWeb)}</button>
+          </div>` : ""}
+      </div>`);
+
+    const allBranches = d.branches || [];
+    const cloudBranches = allBranches.filter(b => b.hasCloudChanges);
+    const otherBranches = allBranches.filter(b => !b.hasCloudChanges);
+
+    let inboxHtml = "";
+    if (cloudBranches.length === 0) {
+      inboxHtml = `
+        <div class="empty-state">
+          <svg viewBox="0 0 16 16" fill="none"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5C4.41 1.5 1.5 4.41 1.5 8C1.5 10.87 3.36 13.3 5.94 14.16C6.27 14.22 6.39 14.02 6.39 13.85C6.39 13.69 6.38 13.18 6.38 12.63C4.57 13.02 4.19 11.86 4.19 11.86C3.9 11.11 3.47 10.91 3.47 10.91C2.88 10.51 3.52 10.52 3.52 10.52C4.17 10.57 4.51 11.19 4.51 11.19C5.09 12.19 6.03 11.9 6.4 11.73C6.46 11.31 6.63 11.03 6.81 10.87C5.37 10.7 3.85 10.14 3.85 7.66C3.85 6.95 4.11 6.37 4.52 5.91C4.45 5.75 4.23 5.08 4.59 4.19C4.59 4.19 5.14 4.01 6.38 4.86C6.9 4.71 7.45 4.64 8.01 4.64C8.56 4.64 9.11 4.71 9.63 4.86C10.87 4.01 11.42 4.19 11.42 4.19C11.78 5.08 11.55 5.75 11.49 5.91C11.9 6.37 12.16 6.95 12.16 7.66C12.16 10.15 10.63 10.7 9.19 10.86C9.42 11.06 9.63 11.45 9.63 12.06C9.63 12.92 9.62 13.62 9.62 13.85C9.62 14.02 9.74 14.23 10.07 14.16C12.64 13.3 14.5 10.87 14.5 8C14.5 4.41 11.59 1.5 8 1.5Z"/></svg>
+          <div>${esc(dict.inboxEmpty)}</div>
+          <div class="empty-sub">${esc(dict.inboxEmptySub)}</div>
+        </div>`;
+    } else {
+      inboxHtml = `<div class="inbox-list">` + cloudBranches.map(b => renderCloudCard(b, !!d.conflictOp)).join("") + `</div>`;
+    }
+
+    parts.push(`
+      <div>
+        <div class="section-head">
+          <span class="section-title">
+            ${esc(dict.cloudInbox)}
+            <span class="count-chip ${cloudBranches.length === 0 ? "zero" : ""}">${cloudBranches.length}</span>
+          </span>
+          <button id="btnInlineRefresh" class="link-btn" ${state.busy || !!d.originSameAsTarget ? "disabled" : ""}>${esc(dict.checkUpdates)}</button>
+        </div>
+        ${inboxHtml}
+      </div>`);
+
+    if (otherBranches.length > 0) {
+      const otherRows = state.showOthers
+        ? `<div class="other-list">` + otherBranches.map(b => `
+            <div class="other-row">
+              <span class="dot ${b.status === "synced" ? "synced" : "ahead"}"></span>
+              <span class="other-name" title="${esc(b.name)}">${esc(b.name)}</span>
+              <span class="other-meta">${b.status === "synced" ? esc(dict.synced) : esc(dict.localAhead(b.ahead))}</span>
+              <span class="other-ops">
+                <button class="pill" data-open-web="${esc(b.name)}">↗</button>
+                <button class="pill" data-diff="${esc(b.name)}">${esc(dict.diff)}</button>
+                <button class="pill ghost-danger" data-del="${esc(b.name)}">${esc(dict.clean)}</button>
+              </span>
+            </div>`).join("") + `</div>`
+        : "";
+      parts.push(`
+        <div>
+          <button id="btnToggleOthers" class="other-toggle">
+            <span>${state.showOthers ? "▾" : "▸"}</span>
+            <span>${esc(dict.otherBranches(otherBranches.length))}</span>
+          </button>
+          ${otherRows}
+        </div>`);
+    }
+
+    mainEl.innerHTML = parts.join("");
+    bindMainHandlers(d, curBranch);
+  }
+
+  function resolveCurrentStatus(d, curBranch, curInfo) {
+    const dict = t();
+    if (!curBranch) return { dot: "idle", text: dict.stNoBranch };
+    if (d.repoNotInitialized) return { dot: "idle", text: dict.stFirstSync };
+    if (!curInfo) return { dot: "idle", text: dict.stNotSynced };
+    if (curInfo.status === "synced") return { dot: "synced", text: dict.stSynced };
+    if (curInfo.status === "ahead") return { dot: "ahead", text: dict.stAhead(curInfo.ahead) };
+    if (curInfo.status === "behind") return { dot: "behind", text: dict.stBehind(curInfo.behind) };
+    return { dot: "diverged", text: `↑${curInfo.ahead} / ↓${curInfo.behind}` };
+  }
+
+  function renderCloudCard(b, hasConflict) {
+    const dict = t();
+    const badgeText = b.status === "new"
+      ? dict.badgeNew(b.behind)
+      : (b.status === "diverged" ? dict.badgeDiverged(b.behind, b.ahead) : dict.badgeBehind(b.behind));
+    const badgeCls = b.status === "new" ? "new" : (b.status === "diverged" ? "diverged" : "behind");
+    const dis = state.busy || hasConflict ? "disabled" : "";
+    return `
+      <div class="branch-card">
+        <div class="bc-top">
+          <span class="bc-name" title="${esc(b.name)}">${esc(b.name)}</span>
+          <span class="bc-badge ${badgeCls}">${esc(badgeText)}</span>
+          <span class="bc-time">${esc(b.relativeDate)}</span>
+        </div>
+        ${b.subject ? `<div class="bc-subject" title="${esc(b.subject)}">${esc(b.subject)}</div>` : ""}
+        <div class="bc-actions">
+          <button class="pill primary" data-pull="${esc(b.name)}" ${dis}>${esc(dict.pullIntoCurrent)}</button>
+          <button class="pill" data-diff="${esc(b.name)}" ${state.busy ? "disabled" : ""}>${esc(dict.viewChanges)}</button>
+          ${!b.localExists ? `<button class="pill green" data-checkout="${esc(b.name)}" ${dis}>${esc(dict.checkoutNew)}</button>` : ""}
+          <button class="pill" data-open-web="${esc(b.name)}">${esc(dict.openBranchWeb)}</button>
+          <button class="pill ghost-danger" data-del="${esc(b.name)}" ${state.busy ? "disabled" : ""}>${esc(dict.clean)}</button>
+        </div>
+      </div>`;
+  }
+
+  function renderOnboarding(d) {
+    const dict = t();
+    const cfg = d.globalConfig || {};
+    mainEl.innerHTML = `
+      <div class="setup-card">
+        <h3 class="setup-title">${esc(dict.setupTitle)}</h3>
+        <p class="setup-desc">${esc(dict.setupDesc)}</p>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="obToken">${esc(dict.tokenLabel)}</label>
+            <button id="btnGenToken" class="link-btn" type="button">${esc(dict.genToken)}</button>
+          </div>
+          <input id="obToken" type="password" placeholder="${esc(dict.tokenPh)}" autocomplete="off" />
+        </div>
+
+        <button id="btnObMore" class="more-toggle" type="button">
+          <span>${state.showSetupMore ? "▾" : "▸"}</span>
+          <span>${esc(dict.moreOptions)}</span>
+        </button>
+
+        <div id="obMoreBox" style="display:${state.showSetupMore ? "block" : "none"};">
+          <div class="field">
+            <label for="obOwner">${esc(dict.ownerLabel)}</label>
+            <input id="obOwner" type="text" value="${esc(cfg.owner || "")}" placeholder="${esc(dict.ownerPh)}" />
+          </div>
+          <div class="field">
+            <label for="obPrefix">${esc(dict.prefixLabel)}</label>
+            <input id="obPrefix" type="text" value="${esc(cfg.repoPrefix || "")}" placeholder="${esc(dict.prefixPh)}" />
+          </div>
+          <div class="field">
+            <label for="obProto">${esc(dict.protoLabel)}</label>
+            <select id="obProto">
+              <option value="https" ${cfg.protocol !== "ssh" ? "selected" : ""}>${esc(dict.protoHttps)}</option>
+              <option value="ssh" ${cfg.protocol === "ssh" ? "selected" : ""}>${esc(dict.protoSsh)}</option>
+            </select>
+          </div>
+          <label class="checkbox-row">
+            <input id="obAutoCreate" type="checkbox" ${cfg.autoCreatePrivate !== false ? "checked" : ""} />
+            ${esc(dict.autoCreateLabel)}
+          </label>
+        </div>
+
+        <div id="obErr" class="form-error"></div>
+        <button id="btnObSave" class="cta-btn primary" style="width:100%;" ${state.busy ? "disabled" : ""}>
+          ${state.busy ? esc(dict.connecting) : esc(dict.saveConnect)}
+        </button>
+      </div>`;
+
+    document.getElementById("btnGenToken").onclick = () => post({ type: "openTokenPage" });
+    document.getElementById("btnObMore").onclick = () => {
+      state.showSetupMore = !state.showSetupMore;
+      render();
+    };
+    document.getElementById("btnObSave").onclick = () => {
+      const token = document.getElementById("obToken").value.trim();
+      if (!token) {
+        document.getElementById("obErr").textContent = dict.errNeedToken;
+        return;
+      }
+      document.getElementById("obErr").textContent = "";
+      runBusy(dict.connecting, {
+        type: "saveSettings",
+        token,
+        owner: document.getElementById("obOwner").value.trim(),
+        repoPrefix: document.getElementById("obPrefix").value.trim(),
+        protocol: document.getElementById("obProto").value,
+        autoCreatePrivate: document.getElementById("obAutoCreate").checked,
+        autoCheckOnOpen: true,
+      });
+    };
+  }
+
+  function bindMainHandlers(d, curBranch) {
+    const dict = t();
+    const dismissBtn = document.getElementById("btnDismissErr");
+    if (dismissBtn) {
+      dismissBtn.onclick = () => {
+        state.dismissedError = d.error;
+        render();
+      };
+    }
+    const sameRepoEdit = document.getElementById("btnSameRepoEdit");
+    if (sameRepoEdit) sameRepoEdit.onclick = () => openMappingModal(d);
+
+    const contBtn = document.getElementById("btnContinueConflict");
+    if (contBtn) contBtn.onclick = () => runBusy(dict.busyContinue, { type: "continueConflict" });
+    const abortBtn = document.getElementById("btnAbortConflict");
+    if (abortBtn) abortBtn.onclick = () => post({ type: "abortConflict" });
+
+    const syncBtn = document.getElementById("btnSync");
+    if (syncBtn) syncBtn.onclick = () => runBusy(dict.busySync, { type: "syncToCloud" });
+
+    const cancelJobBtn = document.getElementById("btnCancelJob");
+    if (cancelJobBtn) cancelJobBtn.onclick = () => post({ type: "cancelJob" });
+
+    const pullCurBtn = document.getElementById("btnPullCurrent");
+    if (pullCurBtn && curBranch) {
+      pullCurBtn.onclick = () => runBusy(dict.busyPull, { type: "pullBranch", branch: curBranch });
+    }
+
+    const copyAgentBtn = document.getElementById("btnCopyAgent");
+    if (copyAgentBtn && d.mapping && curBranch) {
+      copyAgentBtn.onclick = () => {
+        const text = `${d.mapping.owner}/${d.mapping.repoName} (${curBranch})`;
+        post({ type: "copyText", text, label: dict.copyLabel });
+      };
+    }
+
+    const openCurBranchBtn = document.getElementById("btnOpenCurBranch");
+    if (openCurBranchBtn && curBranch) {
+      openCurBranchBtn.onclick = () => post({ type: "openBranchWeb", branch: curBranch });
+    }
+
+    const editMapBtn = document.getElementById("btnEditMapping");
+    if (editMapBtn) editMapBtn.onclick = () => openMappingModal(d);
+
+    const inlineRefresh = document.getElementById("btnInlineRefresh");
+    if (inlineRefresh) inlineRefresh.onclick = () => runBusy(dict.busyCheck, { type: "refresh", fetch: true });
+
+    const toggleOthers = document.getElementById("btnToggleOthers");
+    if (toggleOthers) {
+      toggleOthers.onclick = () => {
+        state.showOthers = !state.showOthers;
+        render();
+      };
+    }
+
+    mainEl.querySelectorAll("[data-pull]").forEach(btn => {
+      btn.onclick = () => runBusy(dict.busyPull, { type: "pullBranch", branch: btn.dataset.pull });
+    });
+    mainEl.querySelectorAll("[data-checkout]").forEach(btn => {
+      btn.onclick = () => runBusy(dict.busyCheckout, { type: "checkoutBranch", branch: btn.dataset.checkout });
+    });
+    mainEl.querySelectorAll("[data-diff]").forEach(btn => {
+      btn.onclick = () => post({ type: "diffBranch", branch: btn.dataset.diff });
+    });
+    mainEl.querySelectorAll("[data-open-web]").forEach(btn => {
+      btn.onclick = () => post({ type: "openBranchWeb", branch: btn.dataset.openWeb });
+    });
+    mainEl.querySelectorAll("[data-del]").forEach(btn => {
+      btn.onclick = () => post({ type: "deleteBranch", branch: btn.dataset.del });
+    });
+  }
+
+  function openSettingsModal() {
+    const dict = t();
+    const d = state.data || {};
+    const cfg = d.globalConfig || {};
+    openModal(`
+      <h3>${esc(dict.settingsTitle)}</h3>
+      <div class="field">
+        <div class="field-label-row">
+          <label for="sToken">${esc(dict.tokenLabel)}${d.hasToken ? esc(dict.tokenSavedHint) : " *"}</label>
+          <button id="sGenToken" class="link-btn" type="button">${esc(dict.genToken)}</button>
+        </div>
+        <input id="sToken" type="password" placeholder="${d.hasToken ? esc(dict.tokenSavedPh) : esc(dict.tokenPh)}" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="sOwner">${esc(dict.ownerLabel)}</label>
+        <input id="sOwner" type="text" value="${esc(cfg.owner || cfg.githubLogin || "")}" placeholder="${esc(dict.ownerPh)}" />
+      </div>
+      <div class="field">
+        <label for="sPrefix">${esc(dict.prefixLabel)}</label>
+        <input id="sPrefix" type="text" value="${esc(cfg.repoPrefix || "")}" placeholder="${esc(dict.prefixPh)}" />
+      </div>
+      <div class="field">
+        <label for="sProto">${esc(dict.protoLabel)}</label>
+        <select id="sProto">
+          <option value="https" ${cfg.protocol !== "ssh" ? "selected" : ""}>${esc(dict.protoHttps)}</option>
+          <option value="ssh" ${cfg.protocol === "ssh" ? "selected" : ""}>${esc(dict.protoSsh)}</option>
+        </select>
+      </div>
+      <label class="checkbox-row">
+        <input id="sAutoCreate" type="checkbox" ${cfg.autoCreatePrivate !== false ? "checked" : ""} />
+        ${esc(dict.autoCreateLabel)}
+      </label>
+      <label class="checkbox-row">
+        <input id="sAutoCheck" type="checkbox" ${cfg.autoCheckOnOpen !== false ? "checked" : ""} />
+        ${esc(dict.autoCheckLabel)}
+      </label>
+      <div id="mErr" class="form-error"></div>
+      <div class="modal-footer">
+        ${d.hasToken ? `<button id="sClear" class="btn danger-text" type="button">${esc(dict.clearCreds)}</button>` : ""}
+        ${d.hasToken ? `<button id="sTest" class="btn" type="button">${esc(dict.testConn)}</button>` : ""}
+        <button id="sCancel" class="btn" type="button">${esc(dict.cancel)}</button>
+        <button id="sSave" class="btn primary" type="button">${esc(dict.save)}</button>
+      </div>
+    `);
+    document.getElementById("sGenToken").onclick = () => post({ type: "openTokenPage" });
+    document.getElementById("sCancel").onclick = closeModal;
+    const clearBtn = document.getElementById("sClear");
+    if (clearBtn) clearBtn.onclick = () => { closeModal(); post({ type: "clearCredentials" }); };
+    const testBtn = document.getElementById("sTest");
+    if (testBtn) testBtn.onclick = () => { closeModal(); runBusy(dict.busyTest, { type: "testConnection" }); };
+    document.getElementById("sSave").onclick = () => {
+      document.getElementById("mErr").textContent = "";
+      document.getElementById("sSave").disabled = true;
+      document.getElementById("sSave").textContent = dict.saving;
+      post({
+        type: "saveSettings",
+        token: document.getElementById("sToken").value.trim() || null,
+        owner: document.getElementById("sOwner").value.trim(),
+        repoPrefix: document.getElementById("sPrefix").value.trim(),
+        protocol: document.getElementById("sProto").value,
+        autoCreatePrivate: document.getElementById("sAutoCreate").checked,
+        autoCheckOnOpen: document.getElementById("sAutoCheck").checked,
+      });
+    };
+  }
+
+  function openMappingModal(d) {
+    const dict = t();
+    const map = d.mapping || {};
+    openModal(`
+      <h3>${esc(dict.mappingTitle)}</h3>
+      <div style="font-size:12px;color:var(--gb-muted);margin-bottom:12px;">
+        ${esc(dict.mappingDesc(map.serviceName || ""))}
+      </div>
+      <div class="field">
+        <label for="mOwner">${esc(dict.mapOwner)}</label>
+        <input id="mOwner" type="text" value="${esc(map.owner || "")}" />
+      </div>
+      <div class="field">
+        <label for="mRepo">${esc(dict.mapRepo)}</label>
+        <input id="mRepo" type="text" value="${esc(map.repoName || "")}" />
+      </div>
+      <div id="mErr" class="form-error"></div>
+      <div class="modal-footer">
+        ${map.isOverride ? `<button id="mReset" class="btn danger-text" type="button">${esc(dict.restoreDefault)}</button>` : ""}
+        <button id="mCancel" class="btn" type="button">${esc(dict.cancel)}</button>
+        <button id="mSave" class="btn primary" type="button">${esc(dict.save)}</button>
+      </div>
+    `);
+    document.getElementById("mCancel").onclick = closeModal;
+    const resetBtn = document.getElementById("mReset");
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        closeModal();
+        runBusy(dict.busyResetMap, { type: "resetOverride" });
+      };
+    }
+    document.getElementById("mSave").onclick = () => {
+      const owner = document.getElementById("mOwner").value.trim();
+      const repo = document.getElementById("mRepo").value.trim();
+      if (!owner || !repo) {
+        document.getElementById("mErr").textContent = dict.errMapRequired;
+        return;
+      }
+      closeModal();
+      runBusy(dict.busySaveMap, { type: "saveOverride", owner, repo });
+    };
+  }
+
+  topbarRepo.onclick = () => {
+    const dict = t();
+    const d = state.data;
+    if (!d || !d.mapping) return;
+    const text = d.currentBranch
+      ? `${d.mapping.owner}/${d.mapping.repoName} (${d.currentBranch})`
+      : `${d.mapping.owner}/${d.mapping.repoName}`;
+    post({ type: "copyText", text, label: dict.copyLabel });
+  };
+  btnRefresh.onclick = () => runBusy(t().busyCheck, { type: "refresh", fetch: true });
+  btnOpenWeb.onclick = () => post({ type: "openWeb" });
+  btnLog.onclick = () => post({ type: "revealLog" });
+  footerLogBtn.onclick = () => post({ type: "revealLog" });
+  btnSettings.onclick = () => openSettingsModal();
+
+  window.openidea.onMessage((raw) => {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    if (msg.type === "state") {
+      state.busy = Boolean(msg.busy);
+      state.busyLabel = msg.busyLabel || "";
+      state.data = msg;
+      render();
+    } else if (msg.type === "progress") {
+      if (msg.text) {
+        state.busyLabel = msg.text;
+        footerMsg.textContent = msg.text;
+        footerMsg.title = msg.text;
+        const syncBtn = document.getElementById("btnSync");
+        if (syncBtn && state.busy) {
+          syncBtn.textContent = msg.text.length > 36 ? msg.text.slice(0, 35) + "…" : msg.text;
+          syncBtn.title = msg.text;
+        }
+      }
+    } else if (msg.type === "settingsResult") {
+      state.busy = false;
+      state.busyLabel = "";
+      const dict = t();
+      if (msg.ok) {
+        closeModal();
+      } else {
+        const mErr = document.getElementById("mErr") || document.getElementById("obErr");
+        if (mErr) mErr.textContent = msg.error || dict.saveFailed;
+        const sSave = document.getElementById("sSave");
+        if (sSave) { sSave.disabled = false; sSave.textContent = dict.save; }
+        const obSave = document.getElementById("btnObSave");
+        if (obSave) { obSave.disabled = false; obSave.textContent = dict.saveConnect; }
+      }
+    }
+  });
+
+  post({ type: "ready" });
+})();
+</script>
+</body>
+</html>

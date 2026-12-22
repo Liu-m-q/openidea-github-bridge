@@ -1,0 +1,6 @@
+/target/
+/dist/
+*.oiplugin
+.DS_Store
+.idea/
+.openidea/

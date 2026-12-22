@@ -1,0 +1,17 @@
+{
+  "Use cloud coding agents without moving your project to GitHub. Send a branch to a private GitHub repository, review the diff and bring changes back to GitLab, Gitee or self-hosted Git without changing origin.": "无需迁移到 GitHub，也能用云端编程 Agent。将分支发到 GitHub 私有库，在本地审阅并收回改动，继续使用 GitLab、Gitee 或自建 Git，不改动 origin。",
+  "1.0.0 — Private-only sending, first-send confirmation, guarded overwrites, native diff review and linear pull-back. English and Simplified Chinese.": "1.0.0 — 仅向私有库发送，首次确认目标，覆盖时校验云端提交。支持原生差异审阅、线性收回和中英双语。",
+  "Reads the open project path to derive its repository name and per-project mapping.": "读取当前打开的工程路径，用于推导仓库名称与单项目映射。",
+  "Reads the current branch, origin URL, active conflict state, and opens OpenIDEA's native diff viewer.": "读取当前分支、origin 地址、冲突状态以及打开 OpenIDEA 原生 Diff 对比视图。",
+  "Stores settings, project mappings, confirmed destinations and last-pushed commit IDs. No tokens.": "保存设置、项目映射、已确认的目标和上次推送的提交 ID，不存储 Token。",
+  "Stores your GitHub Personal Access Token securely in the OS keychain for GitHub API calls.": "将 GitHub Personal Access Token 安全存入系统钥匙串供 GitHub API 调用。",
+  "Verifies your GitHub account, checks whether the target repository is private, and optionally creates a private mirror repo on first push.": "验证 GitHub 账号、校验目标仓库是否为私有库，并在首次推送时按需自动创建私有仓库。",
+  "Uses your Git login to fetch, push and delete bridge branches. Local operations include checkout, stash, fast-forward, rebase and cherry-pick. Does not edit origin or .git/config.": "使用本机 Git 登录拉取、推送和删除中转分支。本地操作包括切分支、暂存、快进、变基和拣选提交，不修改 origin 或 .git/config。",
+  "Listens to vcs-changed events to automatically refresh sync status and the sidebar badge.": "监听 vcs-changed 事件，在本地 Git 变化时自动刷新同步状态与侧边栏角标。",
+  "Copies the bridged GitHub repository and branch name in one click for pasting into Cloud Agents.": "一键复制中转 GitHub 仓库坐标与分支名，方便粘贴给云端 Agent。",
+  "Used to verify your GitHub login, guard against pushing to public repos, and auto-create private bridge repos.": "用于识别 GitHub 账号、校验目标库隐私属性，以及首次推送时自动创建私有仓库。",
+  "GitHub Bridge": "GitHub Bridge",
+  "Open GitHub Bridge Panel": "打开 GitHub Bridge 面板",
+  "Send Current Branch to Cloud": "发给云端（同步当前分支）",
+  "Check Cloud Updates": "检查云端新改动"
+}

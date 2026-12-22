@@ -1,0 +1,80 @@
+id = "dreamstrange.github-bridge"
+name = "GitHub Bridge"
+version = "1.0.0"
+description = "Use cloud coding agents without moving your project to GitHub. Send a branch to a private GitHub repository, review the diff and bring changes back to GitLab, Gitee or self-hosted Git without changing origin."
+authors = ["dreamstrange"]
+homepage = "https://github.com/Liu-m-q/openidea-github-bridge"
+license = "MIT"
+change-notes = "1.0.0 — Private-only sending, first-send confirmation, guarded overwrites, native diff review and linear pull-back. English and Simplified Chinese."
+categories = ["vcs", "ai", "tools"]
+icon = "icons/githubBridge.svg"
+icon-dark = "icons/githubBridge_dark.svg"
+engines.openidea = "^1.21"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:github-bridge", "on-event:vcs-changed"]
+
+[capabilities]
+required = [
+  "project.read",
+  "vcs.read",
+  "storage",
+  "secrets",
+  "net:api.github.com",
+  "process:git",
+]
+optional = [
+  "events",
+  "clipboard",
+]
+
+[capabilities.reasons]
+"project.read" = "Reads the open project path to derive its repository name and per-project mapping."
+"vcs.read" = "Reads the current branch, origin URL, active conflict state, and opens OpenIDEA's native diff viewer."
+"storage" = "Stores settings, project mappings, confirmed destinations and last-pushed commit IDs. No tokens."
+"secrets" = "Stores your GitHub Personal Access Token securely in the OS keychain for GitHub API calls."
+"net:api.github.com" = "Verifies your GitHub account, checks whether the target repository is private, and optionally creates a private mirror repo on first push."
+"process:git" = "Uses your Git login to fetch, push and delete bridge branches. Local operations include checkout, stash, fast-forward, rebase and cherry-pick. Does not edit origin or .git/config."
+"events" = "Listens to vcs-changed events to automatically refresh sync status and the sidebar badge."
+"clipboard" = "Copies the bridged GitHub repository and branch name in one click for pasting into Cloud Agents."
+
+[[contributes.secrets]]
+name = "github_token"
+label = "GitHub Personal Access Token"
+description = "Used to verify your GitHub login, guard against pushing to public repos, and auto-create private bridge repos."
+
+[[contributes.views]]
+id = "github-bridge"
+title = "GitHub Bridge"
+icon = "icons/githubBridgeToolbar.svg"
+location = "right"
+web = "web/index.html"
+
+[[contributes.commands]]
+id = "open-panel"
+title = "Open GitHub Bridge Panel"
+category = "GitHub Bridge"
+icon = "icons/githubBridgeToolbar.svg"
+
+[[contributes.commands]]
+id = "sync-to-cloud"
+title = "Send Current Branch to Cloud"
+category = "GitHub Bridge"
+icon = "icons/githubBridgeToolbar.svg"
+
+[[contributes.commands]]
+id = "refresh"
+title = "Check Cloud Updates"
+category = "GitHub Bridge"
+icon = "icons/githubBridgeToolbar.svg"
+
+[[contributes.menus]]
+menu = "tools"
+command = "open-panel"
+
+[[contributes.menus]]
+menu = "tools"
+command = "sync-to-cloud"
+
+[[contributes.menus]]
+menu = "tools"
+command = "refresh"
