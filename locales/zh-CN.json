@@ -1,6 +1,5 @@
 {
-  "Use cloud coding agents without moving your project to GitHub. Send a branch to a private GitHub repository, review the diff and bring changes back to GitLab, Gitee or self-hosted Git without changing origin.": "无需迁移到 GitHub，也能用云端编程 Agent。将分支发到 GitHub 私有库，在本地审阅并收回改动，继续使用 GitLab、Gitee 或自建 Git，不改动 origin。",
-  "1.0.0 — Private-only sending, first-send confirmation, guarded overwrites, native diff review and linear pull-back. English and Simplified Chinese.": "1.0.0 — 仅向私有库发送，首次确认目标，覆盖时校验云端提交。支持原生差异审阅、线性收回和中英双语。",
+  "1.0.1 — Richer bilingual Marketplace overview with clear Codex / Claude Code Web / Cursor workflow and quick start.\n1.0.0 — Private-only sending, first-send confirmation, guarded overwrites, native diff review and linear pull-back. English and Simplified Chinese.": "1.0.1 — 完善插件市场中英双语概览说明，清晰展示配合 Codex / Claude Code Web / Cursor 使用的完整工作流与上手步骤。\n1.0.0 — 仅向私有库发送，首次确认目标，覆盖时校验云端提交。支持原生差异审阅、线性收回和中英双语。",
   "Reads the open project path to derive its repository name and per-project mapping.": "读取当前打开的工程路径，用于推导仓库名称与单项目映射。",
   "Reads the current branch, origin URL, active conflict state, and opens OpenIDEA's native diff viewer.": "读取当前分支、origin 地址、冲突状态以及打开 OpenIDEA 原生 Diff 对比视图。",
   "Stores settings, project mappings, confirmed destinations and last-pushed commit IDs. No tokens.": "保存设置、项目映射、已确认的目标和上次推送的提交 ID，不存储 Token。",

@@ -1,8 +1,8 @@
 # GitHub Bridge for OpenIDEA
 
-**Use cloud coding agents without moving your project to GitHub.** Send a committed branch to a private GitHub repository. Review the agent's diff in OpenIDEA and bring back the changes you want. Keep using GitLab, Gitee, Bitbucket or your own Git server as `origin`.
+**Use GitHub-only cloud coding agents (OpenAI Codex, Claude Code on the web, Cursor Background Agents) without moving your project to GitHub.** Send a committed branch to your own private GitHub relay, review the agent's diff natively in OpenIDEA, and pull changes back linearly — while keeping GitLab, Gitee, CodeHub, Bitbucket, or self-hosted Git as `origin`.
 
-**主仓不用搬，云端 Agent 也能用。** 把当前分支的提交发到 GitHub 私有库，在 OpenIDEA 看差异、收回改动，再按原来的流程提交到主仓。
+**主仓在 GitLab / Gitee / CodeHub / 内网 Git，也能用只认 GitHub 的云端编程 Agent（Codex / Claude Code Web / Cursor Background Agent）。** 一键把当前分支中转到 GitHub 私有库，在 OpenIDEA 原生看 Diff、线性收回改动，全程不改动 `origin` 和 `.git/config`。
 
 ## Quick start / 快速上手
 

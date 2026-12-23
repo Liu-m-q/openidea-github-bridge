@@ -1,11 +1,12 @@
 id = "dreamstrange.github-bridge"
 name = "GitHub Bridge"
-version = "1.0.0"
-description = "Use cloud coding agents without moving your project to GitHub. Send a branch to a private GitHub repository, review the diff and bring changes back to GitLab, Gitee or self-hosted Git without changing origin."
+version = "1.0.1"
+description = "Use GitHub-only cloud coding agents (Codex, Claude Code Web, Cursor Background Agents) with GitLab, Gitee or self-hosted Git via a private GitHub relay, without changing origin."
+description-file = "description.md"
 authors = ["dreamstrange"]
 homepage = "https://github.com/Liu-m-q/openidea-github-bridge"
 license = "MIT"
-change-notes = "1.0.0 — Private-only sending, first-send confirmation, guarded overwrites, native diff review and linear pull-back. English and Simplified Chinese."
+change-notes = "1.0.1 — Richer bilingual Marketplace overview with clear Codex / Claude Code Web / Cursor workflow and quick start.\n1.0.0 — Private-only sending, first-send confirmation, guarded overwrites, native diff review and linear pull-back. English and Simplified Chinese."
 categories = ["vcs", "ai", "tools"]
 icon = "icons/githubBridge.svg"
 icon-dark = "icons/githubBridge_dark.svg"
